@@ -807,11 +807,21 @@
   }
 
   .hero h1 {
-    max-width: var(--dim-14ch);
+    max-width: var(--dim-18ch);
     margin-top: var(--space-4);
     color: var(--on);
     font-size: var(--size-hero);
     line-height: var(--line-tight);
+  }
+
+  .hero-heading-accent {
+    color: var(--voice);
+  }
+
+  .hero-copy > .eyebrow {
+    color: var(--on-2);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
   }
 
   .eyebrow {
@@ -851,6 +861,31 @@
     flex-wrap: wrap;
     gap: var(--space-3);
     margin-top: var(--space-6);
+  }
+
+  .hero-proof-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-5);
+    margin: var(--space-6) 0 0;
+    padding: var(--space-4) 0 0;
+    border-top: var(--hairline) solid var(--rule-dark);
+    list-style: none;
+  }
+
+  .hero-proof-list li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--on-2);
+    font-size: var(--size-caption);
+    font-weight: var(--weight-medium);
+  }
+
+  .hero-proof-list .icon {
+    width: var(--size-ui);
+    height: var(--size-ui);
+    color: var(--voice);
   }
 
   .built-on {
@@ -3173,13 +3208,25 @@
         }
 
         .hero-chat-example-label {
+          display: inline-flex;
           flex: 0 0 auto;
+          align-items: center;
+          gap: var(--space-2);
           padding: var(--space-1) var(--space-3);
-          color: var(--muted);
-          background: var(--soft);
-          border: var(--hairline) solid var(--line);
+          color: var(--white);
+          background: var(--brand-deep);
+          border: var(--hairline) solid
+            color-mix(in srgb, var(--brand) 35%, var(--brand-deep));
           border-radius: var(--radius-pill);
           font-size: var(--size-caption);
+          font-weight: var(--weight-semibold);
+        }
+
+        .hero-chat-example-label .icon {
+          width: var(--size-ui);
+          height: var(--size-ui);
+          flex: 0 0 auto;
+          color: var(--voice);
         }
 
         .hero-chat-lanes {
@@ -3191,7 +3238,7 @@
         }
 
         .hero-chat-lane {
-          --lane-accent: var(--brand);
+          --lane-accent: var(--brand-ink);
 
           display: grid;
           min-width: 0;
@@ -3205,7 +3252,7 @@
         }
 
         .hero-chat-lane--two {
-          --lane-accent: var(--voice);
+          --lane-accent: var(--voice-warning);
         }
 
         .hero-chat-lane-heading {
@@ -3224,7 +3271,7 @@
           display: inline-flex;
           align-items: center;
           gap: var(--space-1);
-          color: var(--ink);
+          color: var(--lane-accent);
           white-space: nowrap;
         }
 
@@ -3257,7 +3304,7 @@
         }
 
         .hero-chat-message > span:first-child {
-          color: var(--muted);
+          color: var(--brand-ink);
           font-size: var(--size-caption);
           font-weight: var(--weight-semibold);
         }
@@ -3276,9 +3323,37 @@
         }
 
         .hero-chat-message--assistant p {
+          position: relative;
           color: var(--ink);
           background: var(--soft);
           border-bottom-left-radius: var(--radius-xs);
+        }
+
+        .hero-chat-answer-copy {
+          display: block;
+        }
+
+        .hero-chat-thinking {
+          position: absolute;
+          display: none;
+          align-items: center;
+          gap: var(--space-2);
+          color: var(--brand-ink);
+          font-weight: var(--weight-semibold);
+          white-space: nowrap;
+        }
+
+        .hero-chat-thinking-dots {
+          display: inline-flex;
+          align-items: center;
+          gap: var(--space-1);
+        }
+
+        .hero-chat-thinking-dots > span {
+          width: var(--space-1);
+          height: var(--space-1);
+          background: var(--brand-ink);
+          border-radius: var(--radius-pill);
         }
 
         .hero-chat-source {
@@ -3287,8 +3362,8 @@
           align-items: center;
           gap: var(--space-2);
           padding: var(--space-1) var(--space-2);
-          color: var(--brand-ink);
-          background: var(--brand-soft);
+          color: var(--white);
+          background: var(--brand-deep);
           border-radius: var(--radius-xs);
           font-size: var(--size-caption);
           font-weight: var(--weight-semibold);
@@ -3297,6 +3372,7 @@
         .hero-chat-source .icon {
           width: var(--size-ui);
           height: var(--size-ui);
+          color: var(--voice);
         }
 
         .hero-chat-note {
@@ -3347,28 +3423,162 @@
         }
 
         @keyframes hero-chat-arrive {
-          from {
-            opacity: 0.75;
+          0%,
+          6%,
+          81%,
+          100% {
             transform: translateY(var(--space-2));
           }
 
-          to {
-            opacity: 1;
+          10%,
+          75% {
             transform: none;
           }
         }
 
+        @keyframes hero-chat-lane-arrive {
+          0%,
+          6%,
+          81%,
+          100% {
+            transform: translateY(var(--space-3)) scale(0.985);
+          }
+
+          10%,
+          75% {
+            transform: none;
+          }
+        }
+
+        @keyframes hero-chat-thinking-state {
+          0%,
+          10%,
+          38%,
+          81%,
+          100% {
+            visibility: hidden;
+            position: absolute;
+          }
+
+          14%,
+          36% {
+            visibility: visible;
+            position: static;
+          }
+        }
+
+        @keyframes hero-chat-answer-state {
+          0%,
+          38%,
+          81%,
+          100% {
+            visibility: hidden;
+            position: absolute;
+          }
+
+          40%,
+          75% {
+            visibility: visible;
+            position: static;
+          }
+        }
+
+        @keyframes hero-chat-reply-state {
+          0%,
+          10%,
+          38%,
+          81%,
+          100% {
+            visibility: hidden;
+          }
+
+          14%,
+          36%,
+          40%,
+          75% {
+            visibility: visible;
+          }
+        }
+
+        @keyframes hero-chat-source-state {
+          0%,
+          36%,
+          81%,
+          100% {
+            visibility: hidden;
+            transform: translateY(var(--space-2));
+          }
+
+          40%,
+          75% {
+            visibility: visible;
+            transform: none;
+          }
+        }
+
+        @keyframes hero-chat-thinking-dot {
+          from {
+            transform: translateY(0);
+          }
+
+          to {
+            transform: translateY(-2px);
+          }
+        }
+
         @media (prefers-reduced-motion: no-preference) {
+          .hero-chat-lane {
+            animation: hero-chat-lane-arrive 8s var(--ease-out) infinite both;
+          }
+
+          .hero-chat-lane--two {
+            animation-delay: 120ms;
+          }
+
           .hero-chat-message--customer {
-            animation: hero-chat-arrive var(--dur-slow) var(--ease-out) both;
+            animation: hero-chat-arrive 8s var(--ease-out) 160ms infinite both;
+          }
+
+          .hero-chat-lane--two .hero-chat-message--customer {
+            animation-delay: 280ms;
           }
 
           .hero-chat-message--assistant {
-            animation: hero-chat-arrive var(--dur-slow) var(--ease-out) 120ms both;
+            animation: hero-chat-arrive 8s var(--ease-out) 320ms infinite both;
+          }
+
+          .hero-chat-message--assistant p {
+            animation: hero-chat-reply-state 8s linear infinite both;
+          }
+
+          .hero-chat-lane--two .hero-chat-message--assistant {
+            animation-delay: 440ms;
+          }
+
+          .hero-chat-answer-copy {
+            animation: hero-chat-answer-state 8s linear infinite both;
+          }
+
+          .hero-chat-thinking {
+            display: inline-flex;
+            animation: hero-chat-thinking-state 8s linear infinite both;
+          }
+
+          .hero-chat-thinking-dots > span {
+            animation: hero-chat-thinking-dot 420ms ease-in-out infinite
+              alternate;
+          }
+
+          .hero-chat-thinking-dots > span:nth-child(2) {
+            animation-delay: 100ms;
+          }
+
+          .hero-chat-thinking-dots > span:nth-child(3) {
+            animation-delay: 200ms;
           }
 
           .hero-chat-source {
-            animation: hero-chat-arrive var(--dur-fast) var(--ease-out) 240ms both;
+            animation: hero-chat-source-state 8s var(--ease-out) infinite both;
           }
         }
       }

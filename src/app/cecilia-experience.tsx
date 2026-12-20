@@ -481,13 +481,20 @@ export default function CeciliaExperience() {
         <section className="hero surface-deep" id="top">
           <div className="container hero-grid">
             <div className="hero-copy">
-              <p className="eyebrow">AI support for customer service teams</p>
-              <h1>Customer support answers, grounded in your knowledge.</h1>
+              <p className="eyebrow">
+                <span aria-hidden="true" className="eyebrow-mark" />
+                AI CUSTOMER SUPPORT
+              </p>
+              <h1>
+                Customer support,{" "}
+                <span className="hero-heading-accent">
+                  grounded in your knowledge.
+                </span>
+              </h1>
               <p className="lead hero-lead">
-                Cecilia answers from help content assigned to each business.
-                When the available information is unclear or incomplete,
-                configured escalation policies can route the conversation to a
-                person.
+                Cecilia answers from help content assigned to each business. If
+                the information is unclear or incomplete, configured
+                escalation can route the conversation to a person.
               </p>
               <div className="button-row">
                 <a className="btn" href="#how">
@@ -497,6 +504,20 @@ export default function CeciliaExperience() {
                   Read the API guide
                 </Link>
               </div>
+              <ul
+                aria-label="Key service capabilities"
+                className="hero-proof-list"
+              >
+                <li>
+                  <Icon name="lock" /> Separate business knowledge
+                </li>
+                <li>
+                  <Icon name="message" /> Concurrent conversations
+                </li>
+                <li>
+                  <Icon name="people" /> Configured escalation
+                </li>
+              </ul>
             </div>
 
             <div className="hero-visual">
@@ -512,7 +533,7 @@ export default function CeciliaExperience() {
                     />
                     <div>
                       <span className="hero-chat-eyebrow">
-                        ILLUSTRATIVE / PARALLEL SUPPORT CHATS
+                        ILLUSTRATIVE / SIMULATED CHAT
                       </span>
                       <strong id="hero-chat-title">
                         Two conversations. Separate business knowledge.
@@ -520,6 +541,7 @@ export default function CeciliaExperience() {
                     </div>
                   </div>
                   <span className="hero-chat-example-label">
+                    <Icon name="message" />
                     Parallel requests
                   </span>
                 </figcaption>
@@ -540,8 +562,21 @@ export default function CeciliaExperience() {
                     <div className="hero-chat-message hero-chat-message--assistant">
                       <span>Cecilia</span>
                       <p>
-                        I can answer using the return guidance assigned to this
-                        business.
+                        <span className="hero-chat-answer-copy">
+                          I can answer using the return guidance assigned to
+                          this business.
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className="hero-chat-thinking"
+                        >
+                          Cecilia is thinking
+                          <span className="hero-chat-thinking-dots">
+                            <span />
+                            <span />
+                            <span />
+                          </span>
+                        </span>
                       </p>
                       <span className="hero-chat-source">
                         <Icon name="document" />
@@ -561,8 +596,21 @@ export default function CeciliaExperience() {
                     <div className="hero-chat-message hero-chat-message--assistant">
                       <span>Cecilia</span>
                       <p>
-                        I can answer using the shipping guidance assigned to
-                        this business.
+                        <span className="hero-chat-answer-copy">
+                          I can answer using the shipping guidance assigned to
+                          this business.
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className="hero-chat-thinking"
+                        >
+                          Cecilia is thinking
+                          <span className="hero-chat-thinking-dots">
+                            <span />
+                            <span />
+                            <span />
+                          </span>
+                        </span>
                       </p>
                       <span className="hero-chat-source">
                         <Icon name="document" />
