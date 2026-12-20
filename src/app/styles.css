@@ -19,6 +19,8 @@
     --brand-soft: #EFE8F8;
     --alt: #6FA3A0;
     --alt-deep: #3F7572;
+    --chat-green: light-dark(var(--alt-deep), var(--alt));
+    --chat-rose: light-dark(#9B3D4B, #E7A1AA);
     --sea: #C6B3E4;
     --deep: #1E1633;
     --deeper: #140E24;
@@ -3305,9 +3307,13 @@
         }
 
         .hero-chat-message > span:first-child {
-          color: var(--brand-ink);
+          color: var(--chat-green);
           font-size: var(--size-caption);
           font-weight: var(--weight-semibold);
+        }
+
+        .hero-chat-message--customer > span:first-child {
+          color: var(--chat-rose);
         }
 
         .hero-chat-message p {
@@ -3327,6 +3333,7 @@
           position: relative;
           color: var(--ink);
           background: var(--soft);
+          border-inline-start: var(--dim-3px) solid var(--chat-green);
           border-bottom-left-radius: var(--radius-xs);
         }
 
@@ -3353,7 +3360,7 @@
           align-items: center;
           gap: var(--space-2);
           padding: var(--space-1) var(--space-2);
-          color: var(--brand-ink);
+          color: var(--chat-green);
           background: var(--card);
           border: var(--hairline) solid var(--line);
           border-radius: var(--radius-pill);
@@ -3371,7 +3378,7 @@
         .hero-chat-thinking-dots > span {
           width: var(--space-1);
           height: var(--space-1);
-          background: var(--brand-ink);
+          background: var(--chat-green);
           border-radius: var(--radius-pill);
         }
 
@@ -3391,7 +3398,7 @@
         .hero-chat-source .icon {
           width: var(--size-ui);
           height: var(--size-ui);
-          color: var(--voice);
+          color: var(--chat-green);
         }
 
         .hero-chat-note {
