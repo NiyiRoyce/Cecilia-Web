@@ -482,10 +482,10 @@ export default function CeciliaExperience() {
           <div className="container hero-grid">
             <div className="hero-copy">
               <p className="eyebrow">AI support for customer service teams</p>
-              <h1>Support answers grounded in your business&apos;s knowledge.</h1>
+              <h1>Customer support answers, grounded in your knowledge.</h1>
               <p className="lead hero-lead">
-                Cecilia answers customer questions using help content assigned
-                to each business. When the service cannot support an answer,
+                Cecilia answers from help content assigned to each business.
+                When the available information is unclear or incomplete,
                 configured escalation policies can route the conversation to a
                 person.
               </p>
@@ -500,35 +500,83 @@ export default function CeciliaExperience() {
             </div>
 
             <div className="hero-visual">
-              <div className="service-flow">
-                <p className="ui-label">A request through Cecilia</p>
-                <ol className="service-flow-list">
-                  <li>
-                    <span>01</span>
+              <figure className="hero-chat-card" aria-labelledby="hero-chat-title">
+                <figcaption className="hero-chat-header">
+                  <div className="hero-chat-brand">
+                    <Image
+                      alt=""
+                      aria-hidden="true"
+                      height={72}
+                      src="/cecilia-mark.png"
+                      width={72}
+                    />
                     <div>
-                      <strong>Identify the business</strong>
-                      <p>Resolve the API key before handling the request.</p>
+                      <span className="hero-chat-eyebrow">
+                        ILLUSTRATIVE / PARALLEL SUPPORT CHATS
+                      </span>
+                      <strong id="hero-chat-title">
+                        Two conversations. Separate business knowledge.
+                      </strong>
                     </div>
-                  </li>
-                  <li>
-                    <span>02</span>
-                    <div>
-                      <strong>Retrieve its help content</strong>
-                      <p>Search only documents assigned to that business.</p>
+                  </div>
+                  <span className="hero-chat-example-label">
+                    Parallel requests
+                  </span>
+                </figcaption>
+                <div
+                  aria-label="Two independent business conversations"
+                  className="hero-chat-lanes"
+                  role="group"
+                >
+                  <section className="hero-chat-lane hero-chat-lane--one">
+                    <h3 className="hero-chat-lane-heading">
+                      <span className="hero-chat-business"><Icon name="shield" /> Business A</span>
+                      <span className="hero-chat-scope">Separate context</span>
+                    </h3>
+                    <div className="hero-chat-message hero-chat-message--customer">
+                      <span>Customer</span>
+                      <p>How can I return an item?</p>
                     </div>
-                  </li>
-                  <li>
-                    <span>03</span>
-                    <div>
-                      <strong>Answer or escalate</strong>
-                      <p>Use the configured model and escalation policy.</p>
+                    <div className="hero-chat-message hero-chat-message--assistant">
+                      <span>Cecilia</span>
+                      <p>
+                        I can answer using the return guidance assigned to this
+                        business.
+                      </p>
+                      <span className="hero-chat-source">
+                        <Icon name="document" />
+                        Business A help content
+                      </span>
                     </div>
-                  </li>
-                </ol>
-                <p className="service-flow-note">
-                  One business context is carried through the request.
+                  </section>
+                  <section className="hero-chat-lane hero-chat-lane--two">
+                    <h3 className="hero-chat-lane-heading">
+                      <span className="hero-chat-business"><Icon name="shield" /> Business B</span>
+                      <span className="hero-chat-scope">Separate context</span>
+                    </h3>
+                    <div className="hero-chat-message hero-chat-message--customer">
+                      <span>Customer</span>
+                      <p>What shipping options are available?</p>
+                    </div>
+                    <div className="hero-chat-message hero-chat-message--assistant">
+                      <span>Cecilia</span>
+                      <p>
+                        I can answer using the shipping guidance assigned to
+                        this business.
+                      </p>
+                      <span className="hero-chat-source">
+                        <Icon name="document" />
+                        Business B help content
+                      </span>
+                    </div>
+                  </section>
+                </div>
+                <p className="hero-chat-note">
+                  <Icon name="shield" />
+                  Requests can run concurrently while each reply stays within
+                  its business&apos;s assigned help content.
                 </p>
-              </div>
+              </figure>
             </div>
           </div>
         </section>
