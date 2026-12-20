@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import "./styles.css";
 
 export const metadata: Metadata = {
   title: "Cecilia — Tenant-aware AI support",
@@ -8,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en">
+    <html lang="en" data-palette="lavender">
       <body>{children}</body>
     </html>
   );
