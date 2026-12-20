@@ -135,7 +135,6 @@
     --dur-slow: 500ms;
     --dur-enter: 600ms;
     --dur-fill: 1400ms;
-    --copy-feedback-duration: 1800ms;
     --typing-duration: 1200ms;
     --typing-stagger: 150ms;
     --typing-delay-two: 300ms;
@@ -1989,10 +1988,11 @@
   .code-toolbar {
     display: flex;
     min-height: var(--dim-3-75rem);
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-3);
-    padding-inline: var(--space-4);
+    padding: var(--space-2) var(--space-4);
     border-bottom: var(--hairline) solid var(--rule-dark);
   }
 
@@ -2002,48 +2002,52 @@
     gap: var(--space-2);
   }
 
-  .code-tabs button {
+  .code-tabs button,
+  .copy-button {
+    display: inline-flex;
     min-height: var(--button-height);
-    padding-inline: var(--space-3);
-    color: var(--on-3);
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    padding-inline: var(--space-4);
+    color: var(--on-2);
     background: var(--transparent);
-    border-radius: var(--radius-pill);
+    border: var(--hairline) solid var(--ghost-border);
+    border-radius: var(--radius-sm);
     font-size: var(--size-caption);
+    line-height: 1;
+    white-space: nowrap;
+    transition:
+      color var(--dur-fast) var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out);
   }
 
-  .code-tabs button:hover {
+  .code-tabs button {
+    min-width: 5.5rem;
+  }
+
+  .code-tabs button:hover,
+  .copy-button:hover {
     color: var(--on);
     background: var(--raised-dark);
+    border-color: var(--on-3);
   }
 
-  .code-tabs button:active {
+  .code-tabs button:active,
+  .copy-button:active {
     transform: translateY(var(--hairline));
   }
 
   .code-tabs button[aria-selected="true"] {
     color: var(--on);
-    background: var(--raised-dark);
+    background: var(--selected-dark);
+    border-color: var(--voice);
   }
 
   .copy-button {
-    display: inline-flex;
-    min-height: var(--dim-2-75rem);
-    align-items: center;
-    gap: var(--space-2);
-    padding-inline: var(--space-3);
-    color: var(--on-2);
-    background: var(--transparent);
-    border-radius: var(--radius-sm);
-    font-size: var(--size-caption);
-  }
-
-  .copy-button:hover {
-    color: var(--on);
-    background: var(--raised-dark);
-  }
-
-  .copy-button:active {
-    transform: translateY(var(--hairline));
+    min-width: 6.5rem;
+    margin-left: auto;
   }
 
   .copy-button .icon {
@@ -2095,12 +2099,17 @@
     padding: var(--space-6);
   }
 
+  .plan-card--enterprise {
+    box-shadow: 0 0 0 var(--hairline) var(--brand-ink);
+  }
+
   .plan-card > .ui-label {
     color: var(--brand-ink);
   }
 
   .plan-price {
     display: flex;
+    min-height: var(--dim-3-125rem);
     align-items: baseline;
     gap: var(--space-2);
     margin: var(--space-4) 0;

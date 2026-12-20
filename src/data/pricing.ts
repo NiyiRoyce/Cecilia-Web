@@ -44,7 +44,7 @@ export const pricingPlans: readonly PricingPlan[] = [
 
 export function formatPlanPrice(plan: PricingPlan) {
   if (plan.price.kind === "contact") {
-    return "Contact us";
+    return "Custom";
   }
 
   return new Intl.NumberFormat("en-US", {
@@ -55,9 +55,9 @@ export function formatPlanPrice(plan: PricingPlan) {
 }
 
 export function formatPlanPricePeriod(plan: PricingPlan) {
-  return plan.price.kind === "fixed" ? "per month" : "";
+  return plan.price.kind === "fixed" ? "per month" : "pricing";
 }
 
 export function formatPlanLimit(limit: number | null) {
-  return limit === null ? "No plan-level cap" : limit.toLocaleString("en-US");
+  return limit === null ? "Custom" : limit.toLocaleString("en-US");
 }

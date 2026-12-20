@@ -332,7 +332,7 @@ export default function CeciliaExperience() {
   const [activeStep, setActiveStep] = useState(0);
   const [codeTab, setCodeTab] = useState<CodeTab>("curl");
   const [copyMessage, setCopyMessage] = useState("");
-  const [copyState, setCopyState] = useState<"idle" | "copied">("idle");
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   const copyTimer = useRef<number | null>(null);
 
   const currentCode = codeSamples[codeTab];
@@ -351,28 +351,26 @@ export default function CeciliaExperience() {
       window.clearTimeout(copyTimer.current);
       copyTimer.current = null;
     }
+    setCopyState("idle");
+    setCopyMessage("");
     try {
       await window.navigator.clipboard.writeText(currentCode);
-      setCopyState("copied");
-      setCopyMessage("Copied to clipboard.");
-      const feedbackDuration = Number.parseFloat(
-        window
-          .getComputedStyle(document.documentElement)
-          .getPropertyValue("--copy-feedback-duration"),
-      );
-      if (Number.isFinite(feedbackDuration)) {
-        copyTimer.current = window.setTimeout(() => {
-          setCopyState("idle");
-          setCopyMessage("");
-          copyTimer.current = null;
-        }, feedbackDuration);
-      } else {
-        setCopyMessage("Copied, but the copy feedback duration could not be read.");
-      }
     } catch {
-      setCopyState("idle");
+      setCopyState("failed");
       setCopyMessage("Copy failed. Select and copy the code manually.");
+      return;
     }
+
+    setCopyState("copied");
+    setCopyMessage("Copied to clipboard.");
+    copyTimer.current = window.setTimeout(
+      () => {
+        setCopyState("idle");
+        setCopyMessage("");
+        copyTimer.current = null;
+      },
+      1800,
+    );
   }
 
   function selectStep(index: number) {
@@ -895,8 +893,20 @@ export default function CeciliaExperience() {
                   </button>
                 </div>
                 <button className="copy-button" onClick={copyCode} type="button">
-                  <Icon name="copy" />
-                  {copyState === "copied" ? "Copied" : "Copy"}
+                  <Icon
+                    name={
+                      copyState === "copied"
+                        ? "check"
+                        : copyState === "failed"
+                          ? "x"
+                          : "copy"
+                    }
+                  />
+                  {copyState === "copied"
+                    ? "Copied"
+                    : copyState === "failed"
+                      ? "Retry"
+                      : "Copy"}
                 </button>
               </div>
               <pre
@@ -928,7 +938,7 @@ export default function CeciliaExperience() {
             <div className="plan-grid">
               {pricingPlans.map((plan) => (
                 <article
-                  className={`card plan-card${plan.featured ? " card--featured" : ""}`}
+                  className={`card plan-card${plan.featured ? " card--featured" : ""}${plan.id === "enterprise" ? " plan-card--enterprise" : ""}`}
                   key={plan.id}
                 >
                   <p className="ui-label">{plan.name}</p>
