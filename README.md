@@ -1,19 +1,35 @@
 # Cecilia Web
 
-The Next.js website for [Cecilia](https://github.com/NiyiRoyce/Cecilia), a
-tenant-aware AI customer support service.
+The Cecilia product website and public product documentation, built with
+Next.js.
 
-## Design system
+## Local development
 
-The site uses the Cecilia visual system in
-[`src/app/styles.css`](./src/app/styles.css). Soft lavender is the default
-palette; the palette switcher also offers dusty rose and muted plum. Theme
-surfaces follow the visitor's light or dark system preference.
+Install dependencies and run the development server:
 
-The page includes interactive tenant selection, a conversation stepper, code
-tabs with copy, a responsive navigation menu, and reduced-motion support.
+```bash
+npm install
+npm run dev
+```
 
-## Related project
+The site is available at [http://localhost:3000](http://localhost:3000).
 
-- [Cecilia backend repository](https://github.com/NiyiRoyce/Cecilia)
-- [Deployment guide](https://github.com/NiyiRoyce/Cecilia/blob/main/docs/deployment.md)
+## Project structure
+
+- `src/app/cecilia-experience.tsx` contains the marketing page and its small
+  interactive examples.
+- `src/data/pricing.ts` is the canonical source for plan prices and limits.
+- `src/app/docs/` contains the public integration, architecture, deployment,
+  usage, monitoring, and security guides.
+- `src/app/styles.css` contains the shared website and documentation styles.
+
+## Validation
+
+```bash
+npm run lint
+npm run typecheck
+npm run build
+```
+
+The public documentation describes product behavior and deployment
+considerations. It does not publish internal incident-response procedures.

@@ -1,10 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
+import {
+  formatPlanLimit,
+  formatPlanPrice,
+  formatPlanPricePeriod,
+  globalModelConcurrencyLimit,
+  pricingPlans,
+} from "../data/pricing";
 
-type Palette = "lavender" | "rose" | "plum";
-type TenantId = "northwind" | "kite" | "harbor";
 type StepId = "authenticate" | "limit" | "understand" | "lookup" | "answer" | "handoff";
 type CodeTab = "curl" | "python";
 type IconName =
@@ -30,118 +37,7 @@ type IconName =
   | "x";
 
 type CustomProperties = CSSProperties & {
-  "--w"?: string;
   "--progress"?: string;
-};
-
-const palettes: { id: Palette; label: string }[] = [
-  { id: "lavender", label: "Soft lavender" },
-  { id: "rose", label: "Dusty rose" },
-  { id: "plum", label: "Muted plum" },
-];
-
-function isPalette(value: string | null): value is Palette {
-  return palettes.some((item) => item.id === value);
-}
-
-type PaletteSnapshot = {
-  palette: Palette;
-  storageUnavailable: boolean;
-};
-
-const serverPaletteSnapshot: PaletteSnapshot = {
-  palette: "lavender",
-  storageUnavailable: false,
-};
-let memoryPalette: Palette = "lavender";
-let paletteSnapshot = serverPaletteSnapshot;
-
-function getPaletteSnapshot(): PaletteSnapshot {
-  try {
-    const savedPalette = window.localStorage.getItem("cecilia-palette");
-    const nextPalette = isPalette(savedPalette) ? savedPalette : memoryPalette;
-    if (
-      paletteSnapshot.palette !== nextPalette ||
-      paletteSnapshot.storageUnavailable
-    ) {
-      paletteSnapshot = {
-        palette: nextPalette,
-        storageUnavailable: false,
-      };
-    }
-  } catch {
-    if (
-      paletteSnapshot.palette !== memoryPalette ||
-      !paletteSnapshot.storageUnavailable
-    ) {
-      paletteSnapshot = {
-        palette: memoryPalette,
-        storageUnavailable: true,
-      };
-    }
-  }
-  return paletteSnapshot;
-}
-
-function getServerPaletteSnapshot() {
-  return serverPaletteSnapshot;
-}
-
-function subscribeToPalette(listener: () => void) {
-  window.addEventListener("storage", listener);
-  window.addEventListener("cecilia-palette-change", listener);
-  return () => {
-    window.removeEventListener("storage", listener);
-    window.removeEventListener("cecilia-palette-change", listener);
-  };
-}
-
-function savePalettePreference(nextPalette: Palette) {
-  memoryPalette = nextPalette;
-  let storageUnavailable = false;
-  try {
-    window.localStorage.setItem("cecilia-palette", nextPalette);
-  } catch {
-    storageUnavailable = true;
-  }
-  paletteSnapshot = { palette: nextPalette, storageUnavailable };
-  window.dispatchEvent(new Event("cecilia-palette-change"));
-}
-
-const tenants: Record<
-  TenantId,
-  {
-    name: string;
-    color: string;
-    question: string;
-    answer: string;
-    source: string;
-  }
-> = {
-  northwind: {
-    name: "Northwind",
-    color: "brand",
-    question: "Can I change my delivery address?",
-    answer:
-      "I can only see your store's help articles, so I'm passing this to a person. They'll reply here shortly.",
-    source: "Address changes",
-  },
-  kite: {
-    name: "Kite Foods",
-    color: "alt",
-    question: "Is the oat granola nut-free?",
-    answer:
-      "It's made without nuts, in a kitchen that also handles almonds.",
-    source: "Allergen guide",
-  },
-  harbor: {
-    name: "Harbor & Co",
-    color: "voice",
-    question: "When will my order arrive?",
-    answer:
-      "I don't have a confirmed delivery date, so I'm asking the Harbor team to check.",
-    source: "Human handoff",
-  },
 };
 
 const steps: {
@@ -155,10 +51,10 @@ const steps: {
   {
     id: "authenticate",
     title: "Authenticate",
-    label: "API key to tenant",
+    label: "API key to business",
     description:
-      "Every request starts by resolving its API key to exactly one tenant.",
-    points: ["Tenant context is established first.", "Unknown keys are refused."],
+      "The API key is resolved to one business before the request is processed.",
+    points: ["Each key maps to one business.", "Unknown keys are rejected."],
     icon: "key",
   },
   {
@@ -166,8 +62,8 @@ const steps: {
     title: "Limit",
     label: "Quotas and concurrency",
     description:
-      "Per-tenant quotas and shared concurrency limits are checked before work begins.",
-    points: ["Limits stay tenant-scoped.", "Retries cannot bypass quotas."],
+      "Daily request quotas and concurrency limits are checked before orchestration.",
+    points: ["Plan limits apply before processing.", "A shared concurrency cap also applies."],
     icon: "gauge",
   },
   {
@@ -175,26 +71,26 @@ const steps: {
     title: "Understand",
     label: "Intent and ambiguity",
     description:
-      "Cecilia identifies the customer's intent and asks for help when the question is unclear.",
-    points: ["Ambiguity is surfaced.", "No answer is invented to fill a gap."],
+      "The request is classified and checked for ambiguity before an answer is planned.",
+    points: ["Unclear requests can be escalated.", "The service avoids unsupported answers."],
     icon: "spark",
   },
   {
     id: "lookup",
     title: "Look up",
-    label: "Tenant-filtered knowledge",
+    label: "Business-specific knowledge",
     description:
-      "Knowledge retrieval is filtered by the resolved tenant, with no unfiltered fallback.",
-    points: ["Sources belong to the tenant.", "Untagged legacy documents stay excluded."],
+      "Knowledge search is filtered to documents owned by the resolved business.",
+    points: ["Only owned documents are retrieved.", "There is no unfiltered fallback."],
     icon: "book",
   },
   {
     id: "answer",
     title: "Answer",
-    label: "Routed model, with fallback",
+    label: "Configured language model",
     description:
-      "A routed model replies from the retrieved knowledge, with provider fallback when needed.",
-    points: ["Answers include their source.", "Safe retries replay completed replies."],
+      "Configured language-model providers generate an answer from the retrieved context.",
+    points: ["Provider fallback depends on configuration.", "Completed retries can be replayed."],
     icon: "message",
   },
   {
@@ -202,8 +98,8 @@ const steps: {
     title: "Hand off",
     label: "Escalation and approvals",
     description:
-      "When Cecilia cannot answer, or a write needs approval, a person takes over.",
-    points: ["Customers are told plainly.", "Writes need verified approval."],
+      "Requests that cannot be answered can be escalated; external writes remain gated.",
+    points: ["Escalation follows configured policy.", "Write actions fail closed without approval."],
     icon: "people",
   },
 ];
@@ -214,88 +110,46 @@ const features: {
   icon: IconName;
 }[] = [
   {
-    title: "Tenant-scoped knowledge",
+    title: "Answers grounded in your help content",
     description:
-      "Ingest, chunk, and embed documents with their owner. Rebuild or backfill one tenant at a time.",
+      "Documents are tagged to their owner and retrieved with a matching business filter.",
     icon: "book",
   },
   {
-    title: "Conversation memory",
+    title: "Conversation context with ownership checks",
     description:
-      "Sessions carry ownership checks, summaries, and tenant-scoped locks.",
+      "Session history is checked against its owner; Redis-backed updates use scoped locks.",
     icon: "message",
   },
   {
-    title: "Safe retries",
+    title: "Retries that avoid duplicate chat work",
     description:
-      "An Idempotency-Key replays a completed response instead of running the request again.",
+      "A completed request can be replayed with its Idempotency-Key instead of processed again.",
     icon: "rotate",
   },
   {
-    title: "Provider fallback",
+    title: "Configured model routing",
     description:
-      "OpenAI and Anthropic adapters sit behind one router, with fallback when a provider struggles.",
+      "The router supports configured OpenAI and Anthropic providers, with fallback when available.",
     icon: "route",
   },
   {
-    title: "A tool boundary",
+    title: "A controlled tool-execution boundary",
     description:
-      "A registry-based dispatcher validates, limits, retries, and times every tool call.",
+      "Tool calls pass through a dispatcher; write-capable integrations remain disabled until authorization and approval providers are configured.",
     icon: "shield",
   },
   {
-    title: "Human approval for writes",
+    title: "Usage reporting, not payment processing",
     description:
-      "Anything that changes data needs a verified approval before it runs.",
-    icon: "check",
-  },
-  {
-    title: "Readable usage",
-    description:
-      "One endpoint reports plan, limits, daily requests, monthly tokens, and estimated cost.",
+      "The usage endpoint reports plan limits, requests, tokens, and estimated model cost; it does not collect subscription payments.",
     icon: "chart",
   },
   {
-    title: "Observability",
+    title: "Signed events for asynchronous processing",
     description:
-      "Structured logs, tracing, Prometheus metrics, cost tracking, and health probes.",
+      "Signed webhook events are stored in Redis Streams for a separate, at-least-once worker.",
     icon: "pulse",
-  },
-];
-
-const meters = [
-  { label: "Daily requests", value: "642 / 1,000", width: "64.2%", kind: "brand" },
-  { label: "Monthly tokens", value: "3.8M / 10M", width: "38%", kind: "brand" },
-  { label: "Live chats", value: "7 / 10", width: "70%", kind: "voice" },
-];
-
-const plans = [
-  {
-    name: "Free",
-    description: "For trying Cecilia on one help centre.",
-    price: "$0",
-    billingPeriod: "per month",
-    requests: "100",
-    chats: "2",
-    featured: false,
-  },
-  {
-    name: "Paid",
-    description: "For a live support desk with real traffic.",
-    price: "$200",
-    billingPeriod: "per month",
-    requests: "1,000",
-    chats: "10",
-    featured: true,
-  },
-  {
-    name: "Enterprise",
-    description: "For many brands, with your own caps.",
-    price: "Contact us",
-    billingPeriod: "",
-    requests: "Unlimited",
-    chats: "Unlimited",
-    featured: false,
   },
 ];
 
@@ -421,13 +275,16 @@ function Icon({ name, className = "" }: { name: IconName; className?: string }) 
 
 function Logo({ footer = false }: { footer?: boolean }) {
   return (
-    <a className={`logo${footer ? " logo--footer" : ""}`} href="#top">
-      <img
+    <Link className={`logo${footer ? " logo--footer" : ""}`} href="/">
+      <Image
         className="logo-image"
         src="/cecilia-logo.png"
         alt="Cecilia AI"
+        width={1060}
+        height={390}
+        priority
       />
-    </a>
+    </Link>
   );
 }
 
@@ -471,26 +328,14 @@ function HighlightedCode({ code }: { code: string }) {
 }
 
 export default function CeciliaExperience() {
-  const paletteSnapshot = useSyncExternalStore(
-    subscribeToPalette,
-    getPaletteSnapshot,
-    getServerPaletteSnapshot,
-  );
-  const palette = paletteSnapshot.palette;
   const [menuOpen, setMenuOpen] = useState(false);
-  const [tenantId, setTenantId] = useState<TenantId>("kite");
   const [activeStep, setActiveStep] = useState(0);
   const [codeTab, setCodeTab] = useState<CodeTab>("curl");
   const [copyMessage, setCopyMessage] = useState("");
   const [copyState, setCopyState] = useState<"idle" | "copied">("idle");
   const copyTimer = useRef<number | null>(null);
 
-  const tenant = tenants[tenantId];
   const currentCode = codeSamples[codeTab];
-
-  useEffect(() => {
-    document.documentElement.dataset.palette = palette;
-  }, [palette]);
 
   useEffect(
     () => () => {
@@ -500,54 +345,6 @@ export default function CeciliaExperience() {
     },
     [],
   );
-
-  useEffect(() => {
-    document.documentElement.classList.add("has-js");
-    const revealTargets = Array.from(
-      document.querySelectorAll<HTMLElement>(
-        "[data-reveal], [data-meter]",
-      ),
-    );
-
-    if (!("IntersectionObserver" in window)) {
-      revealTargets.forEach((element) => {
-        if (element.hasAttribute("data-reveal")) {
-          element.dataset.visible = "true";
-        }
-        if (element.hasAttribute("data-meter")) {
-          element.dataset.filled = "true";
-        }
-      });
-      return () => document.documentElement.classList.remove("has-js");
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          const element = entry.target as HTMLElement;
-          if (element.hasAttribute("data-reveal") && entry.isIntersecting) {
-            element.dataset.visible = "true";
-            observer.unobserve(element);
-          }
-          if (element.hasAttribute("data-meter") && entry.isIntersecting) {
-            element.dataset.filled = "true";
-            observer.unobserve(element);
-          }
-        });
-      },
-      { threshold: 0.18 },
-    );
-
-    revealTargets.forEach((element) => observer.observe(element));
-    return () => {
-      observer.disconnect();
-      document.documentElement.classList.remove("has-js");
-    };
-  }, []);
-
-  function choosePalette(nextPalette: Palette) {
-    savePalettePreference(nextPalette);
-  }
 
   async function copyCode() {
     if (copyTimer.current !== null) {
@@ -658,176 +455,94 @@ export default function CeciliaExperience() {
             id="primary-navigation"
             aria-label="Main navigation"
           >
-            <a href="#isolation" onClick={() => setMenuOpen(false)}>
-              Isolation
-            </a>
             <a href="#how" onClick={() => setMenuOpen(false)}>
               How it works
             </a>
-            <a href="#trust" onClick={() => setMenuOpen(false)}>
-              Trust
+            <a href="#boundaries" onClick={() => setMenuOpen(false)}>
+              Security
             </a>
             <a href="#developers" onClick={() => setMenuOpen(false)}>
               Developers
             </a>
             <a href="#plans" onClick={() => setMenuOpen(false)}>
-              Plans
+              Pricing
             </a>
+            <Link href="/docs" onClick={() => setMenuOpen(false)}>
+              Docs
+            </Link>
           </nav>
           <div className="nav-actions">
-            <div className="swatches" role="group" aria-label="Choose a palette">
-              {palettes.map((item) => (
-                <button
-                  aria-label={item.label}
-                  aria-pressed={palette === item.id}
-                  className={`swatch swatch--${item.id}`}
-                  key={item.id}
-                  onClick={() => choosePalette(item.id)}
-                  type="button"
-                >
-                  <span className="swatch-dot" />
-                </button>
-              ))}
-            </div>
-            <a className="btn btn--sm" href="#start">
-              Get started <Icon name="arrow" />
-            </a>
+            <Link className="btn btn--sm" href="/docs/api">
+              API guide <Icon name="arrow" />
+            </Link>
           </div>
         </div>
-        <p className="sr-only" aria-live="polite">
-          {paletteSnapshot.storageUnavailable
-            ? "This browser does not allow saving palette preferences."
-            : ""}
-        </p>
       </header>
 
       <main>
         <section className="hero surface-deep" id="top">
           <div className="container hero-grid">
-            <div className="hero-copy" data-reveal>
-              <p className="eyebrow">
-                <span className="eyebrow-mark" aria-hidden="true" />
-                Tenant-aware AI support
-              </p>
-              <h1>Every customer talks in a room of their own.</h1>
+            <div className="hero-copy">
+              <p className="eyebrow">AI support for customer service teams</p>
+              <h1>Support answers grounded in your business&apos;s knowledge.</h1>
               <p className="lead hero-lead">
-                Cecilia answers support questions using only what your team has
-                taught her. Every request resolves to one tenant first, and
-                nothing from one tenant ever reaches another.
+                Cecilia answers customer questions using help content assigned
+                to each business. When the service cannot support an answer,
+                configured escalation policies can route the conversation to a
+                person.
               </p>
               <div className="button-row">
-                <a className="btn" href="#start">
-                  Start with Cecilia <Icon name="arrow" />
+                <a className="btn" href="#how">
+                  See how it works <Icon name="arrow" />
                 </a>
-                <a className="btn btn--ghost" href="#how">
-                  See how a reply is made
-                </a>
-              </div>
-              <div className="built-on">
-                <span>Built on</span>
-                <strong>FastAPI</strong>
-                <span className="built-dot" />
-                <strong>Redis Streams</strong>
-                <span className="built-dot" />
-                <strong>Chroma</strong>
-                <span className="built-dot" />
-                <strong>OpenAI</strong>
-                <span className="built-dot" />
-                <strong>Anthropic</strong>
+                <Link className="btn btn--ghost" href="/docs/api">
+                  Read the API guide
+                </Link>
               </div>
             </div>
 
-            <div className="hero-visual" data-reveal>
-              <div className="hero-rings" aria-hidden="true">
-                <span className="hero-ring hero-ring--one" />
-                <span className="hero-ring hero-ring--two" />
-                <span className="hero-ring hero-ring--three" />
-                <span className="hero-voice-dot" />
-              </div>
-              <div className="window hero-window">
-                <div className="browser-bar">
-                  <div className="browser-dots" aria-hidden="true">
-                    <span />
-                    <span />
-                    <span />
-                  </div>
-                  <span className="address-pill">app.cecilia.support/chats</span>
-                  <span className="browser-spacer" />
-                </div>
-                <div className="window-body">
-                  <aside className="tenant-sidebar">
-                    <p className="ui-label">Tenants</p>
-                    {(Object.keys(tenants) as TenantId[]).map((id) => (
-                      <button
-                        aria-pressed={tenantId === id}
-                        className={`tenant tenant--${tenants[id].color}`}
-                        key={id}
-                        onClick={() => setTenantId(id)}
-                        type="button"
-                      >
-                        <span className="tenant-dot" />
-                        <span>{tenants[id].name}</span>
-                      </button>
-                    ))}
-                  </aside>
-                  <div className="chat-panel">
-                    <div className="chat-heading">
-                      <div>
-                        <p className="ui-label">{tenant.name}</p>
-                        <h2>Customer question</h2>
-                      </div>
-                      <span className="status-dot" aria-hidden="true" />
-                      <span className="sr-only">Conversation active</span>
+            <div className="hero-visual">
+              <div className="service-flow">
+                <p className="ui-label">A request through Cecilia</p>
+                <ol className="service-flow-list">
+                  <li>
+                    <span>01</span>
+                    <div>
+                      <strong>Identify the business</strong>
+                      <p>Resolve the API key before handling the request.</p>
                     </div>
-                    <div className="message-list" aria-live="polite">
-                      <p className="msg msg--customer">{tenant.question}</p>
-                      <div className="answer-block">
-                        <p className="msg msg--assistant">{tenant.answer}</p>
-                        <p className="source-line">
-                          <Icon name="document" />
-                          {tenant.source}
-                        </p>
-                      </div>
-                      <div className="typing-indicator" aria-hidden="true">
-                        <span />
-                        <span />
-                        <span />
-                      </div>
-                      <p className="sr-only">Cecilia is typing...</p>
+                  </li>
+                  <li>
+                    <span>02</span>
+                    <div>
+                      <strong>Retrieve its help content</strong>
+                      <p>Search only documents assigned to that business.</p>
                     </div>
-                    <div className="reply-box">
-                      <span>Reply to customer…</span>
-                      <Icon name="arrow" />
+                  </li>
+                  <li>
+                    <span>03</span>
+                    <div>
+                      <strong>Answer or escalate</strong>
+                      <p>Use the configured model and escalation policy.</p>
                     </div>
-                    <p className="answer-caption">
-                      <Icon name="check" />
-                      Answered from 1 source
-                    </p>
-                  </div>
-                </div>
-              </div>
-              <div className="badge-float">
-                <Icon name="check" />
-                Tenant verified
+                  </li>
+                </ol>
+                <p className="service-flow-note">
+                  One business context is carried through the request.
+                </p>
               </div>
             </div>
-          </div>
-          <div className="hero-bottom container">
-            <p>Sample tenants and conversations</p>
-            <a href="#isolation" aria-label="Explore tenant isolation">
-              Explore Cecilia <Icon name="arrow" />
-            </a>
           </div>
         </section>
 
-        <section className="section surface-paper" id="isolation">
+        <section className="section surface-paper" id="boundaries">
           <div className="container split-grid">
-            <div className="section-copy" data-reveal>
-              <p className="eyebrow eyebrow--light">The boundary comes first</p>
-              <h2>One support desk. Many companies. No crossover.</h2>
+            <div className="section-copy">
+              <p className="eyebrow eyebrow--light">Business data stays separate</p>
+              <h2>Every request is tied to the right business.</h2>
               <p className="lead">
-                Isolation is the product&apos;s core promise, so it is enforced
-                where answers come from, not just in the interface.
+                Cecilia resolves a business from the API key before it reads
+                conversation history or searches help content.
               </p>
               <div className="facts">
                 <article className="fact">
@@ -835,11 +550,10 @@ export default function CeciliaExperience() {
                     <Icon name="key" />
                   </span>
                   <div>
-                    <h3>Tenant first</h3>
+                    <h3>Resolve the business first</h3>
                     <p>
-                      Every authenticated request resolves to exactly one
-                      tenant before rate limits, memory, or knowledge are
-                      touched.
+                      Each API key maps to one business before limits, memory,
+                      or knowledge retrieval are applied.
                     </p>
                   </div>
                 </article>
@@ -848,10 +562,10 @@ export default function CeciliaExperience() {
                     <Icon name="lock" />
                   </span>
                   <div>
-                    <h3>Filtered retrieval, no fallback</h3>
+                    <h3>Filter every knowledge search</h3>
                     <p>
-                      Vector search is tenant-filtered and never falls back to
-                      unfiltered documents.
+                      Retrieval uses the resolved business identifier and
+                      never falls back to unfiltered documents.
                     </p>
                   </div>
                 </article>
@@ -860,65 +574,40 @@ export default function CeciliaExperience() {
                     <Icon name="message" />
                   </span>
                   <div>
-                    <h3>Sessions with owners</h3>
+                    <h3>Check session ownership</h3>
                     <p>
-                      Conversation history carries ownership checks and
-                      tenant-scoped locks.
+                      Session history is checked against its owner; Redis
+                      locks protect concurrent updates when Redis is enabled.
                     </p>
                   </div>
                 </article>
               </div>
             </div>
 
-            <div className="room-stage" data-reveal>
-              <div className="room room--lavender">
-                <span className="room-dot" />
-                <span className="room-ripple" />
-                <span className="room-ripple" />
-                <span className="room-ripple" />
-                <span className="document-tile document-tile--one">
-                  <Icon name="document" />
-                </span>
-                <span className="document-tile document-tile--two">
-                  <Icon name="document" />
-                </span>
-              </div>
-              <div className="room room--rose">
-                <span className="room-dot" />
-                <span className="room-ripple" />
-                <span className="room-ripple" />
-                <span className="room-ripple" />
-                <span className="document-tile document-tile--one">
-                  <Icon name="document" />
-                </span>
-              </div>
-              <div className="room room--gold">
-                <span className="room-dot" />
-                <span className="room-ripple" />
-                <span className="room-ripple" />
-                <span className="room-ripple" />
-                <span className="document-tile document-tile--two">
-                  <Icon name="document" />
-                </span>
-              </div>
-              <div className="room-label room-label--one">Northwind</div>
-              <div className="room-label room-label--two">Kite Foods</div>
-              <div className="room-label room-label--three">Harbor &amp; Co</div>
-              <p className="room-caption">
-                Three sealed rooms. Each answer stays inside its own tenant.
+            <aside className="boundary-summary">
+              <p className="ui-label">Request safeguards</p>
+              <ol>
+                <li><span>01</span> API key resolves to one business</li>
+                <li><span>02</span> Search is filtered to its documents</li>
+                <li><span>03</span> Session history is checked by owner</li>
+              </ol>
+              <p>
+                Shared request limits and persistent session controls require
+                Redis in production.
               </p>
-            </div>
+            </aside>
           </div>
         </section>
 
         <section className="section surface-deep" id="how">
           <div className="container">
-            <div className="section-heading section-heading--dark" data-reveal>
-              <p className="eyebrow">From question to reply</p>
-              <h2>How a conversation flows.</h2>
+            <div className="section-heading section-heading--dark">
+              <p className="eyebrow">From request to response</p>
+              <h2>How Cecilia handles a support request.</h2>
               <p className="lead">
-                Six stages, each with one job, and a person waiting when Cecilia
-                cannot answer.
+                Each stage has a defined responsibility. If a request cannot
+                be answered safely, configured escalation rules can hand it to
+                a person.
               </p>
             </div>
             <div
@@ -985,38 +674,35 @@ export default function CeciliaExperience() {
                 </ul>
               </div>
             </div>
-            <div className="handoff-note" data-reveal>
+            <div className="handoff-note">
               <span className="icon-tile icon-tile--gold">
                 <Icon name="people" />
               </span>
               <div>
-                <h3>Know when to stop and ask a person.</h3>
+                <h3>External write actions remain gated.</h3>
                 <p>
-                  Agents propose actions; the dispatcher executes them. Writes
-                  require verified approval and an Idempotency-Key.
+                  The dispatcher requires authorization and verified approval
+                  for write-capable integrations. Those providers must be
+                  configured before such actions can run.
                 </p>
               </div>
             </div>
           </div>
         </section>
 
-        <section className="section surface-soft">
+        <section className="section surface-soft" id="capabilities">
           <div className="container">
-            <div className="section-heading" data-reveal>
-              <p className="eyebrow eyebrow--light">Built in, not bolted on</p>
-              <h2>Everything a reply depends on, built in.</h2>
+            <div className="section-heading">
+              <p className="eyebrow eyebrow--light">Service capabilities</p>
+              <h2>Built around clear request boundaries.</h2>
               <p className="lead">
-                The tools behind a useful answer are designed around clear
-                ownership, safe retries, and human oversight.
+                The service combines knowledge retrieval, conversation
+                management, model routing, and usage controls.
               </p>
             </div>
-            <div className="card-grid">
+            <div className="feature-grid">
               {features.map((feature, index) => (
-                <article
-                  className="card feature-card"
-                  data-reveal
-                  key={feature.title}
-                >
+                <article className="card feature-card" key={feature.title}>
                   <span className={`icon-tile${index === 0 ? " icon-tile--gold" : ""}`}>
                     <Icon name={feature.icon} />
                   </span>
@@ -1029,203 +715,101 @@ export default function CeciliaExperience() {
         </section>
 
         <section className="section surface-paper" id="usage">
-          <div className="container split-grid usage-grid">
-            <div className="section-copy" data-reveal>
-              <p className="eyebrow eyebrow--light">No surprises in usage</p>
-              <h2>Usage people can read at a glance.</h2>
+          <div className="container split-grid">
+            <div className="section-copy">
+              <p className="eyebrow eyebrow--light">Usage visibility</p>
+              <h2>Usage metering is separate from billing.</h2>
               <p className="lead">
-                Plan, daily requests, monthly tokens, and estimated cost, in one
-                bar style and one number style. Tenants can see what remains
-                before a request is rejected.
+                The usage endpoint reports a business&apos;s plan, limits,
+                daily request count, monthly tokens, and estimated model cost.
               </p>
               <p>
-                When a monthly cap is reached, new requests stop. Chats already
-                in flight can finish and take usage slightly over.
+                It tracks usage; it does not charge subscription payments.
+                Monthly limits are configurable, and in-flight requests can
+                finish after a limit is reached.
               </p>
-              <p className="caption">Sample figures.</p>
+              <Link className="text-link" href="/docs/usage">
+                Read pricing and usage details <Icon name="arrow" />
+              </Link>
             </div>
-            <div className="dashboard window" data-reveal>
-              <div className="dashboard-heading">
-                <div>
-                  <p className="ui-label">Northwind</p>
-                  <h3>Paid plan</h3>
-                </div>
-                <span className="chip">Active</span>
+            <dl className="usage-facts">
+              <div>
+                <dt>Daily requests</dt>
+                <dd>Counted against the plan limit</dd>
               </div>
-              <div className="stat-grid">
-                <article className="stat-tile">
-                  <p>Tokens this month</p>
-                  <strong>3.8M</strong>
-                </article>
-                <article className="stat-tile">
-                  <p>Estimated cost</p>
-                  <strong>$214</strong>
-                </article>
-                <article className="stat-tile">
-                  <p>Live chats</p>
-                  <strong>7 <span>of 10</span></strong>
-                </article>
+              <div>
+                <dt>Monthly tokens and estimated cost</dt>
+                <dd>Tracked per business; limits are configurable</dd>
               </div>
-              <div className="meter-list">
-                {meters.map((meter) => (
-                  <div className="meter-row" key={meter.label}>
-                    <span className="meter-label">{meter.label}</span>
-                    <span className="meter-track">
-                      <span
-                        className={`meter-fill meter-fill--${meter.kind}`}
-                        data-meter
-                        style={{ "--w": meter.width } as CustomProperties}
-                      />
-                    </span>
-                    <span className="meter-value">{meter.value}</span>
-                  </div>
-                ))}
+              <div>
+                <dt>Payment processing</dt>
+                <dd>Not provided by the service</dd>
               </div>
-            </div>
+            </dl>
           </div>
         </section>
 
-        <section className="section surface-soft" id="customers">
+        <section className="section surface-soft" id="handoff">
           <div className="container split-grid">
-            <div className="section-copy" data-reveal>
-              <p className="eyebrow eyebrow--light">A familiar place to ask</p>
-              <h2>The same room, on a customer&apos;s phone.</h2>
+            <div className="section-copy">
+              <p className="eyebrow eyebrow--light">Human escalation</p>
+              <h2>When the evidence is missing, don&apos;t guess.</h2>
               <p className="lead">
-                When a question falls outside what a store has taught Cecilia,
-                she says so plainly and hands the chat to a person instead of
-                guessing.
+                Cecilia can identify ambiguity and apply configured escalation
+                policies. Connecting an escalation result to a live support
+                queue depends on the surrounding integration.
               </p>
-              <div className="callout">
-                <Icon name="shield" />
-                <p>
-                  Cecilia only sees the help articles for the store a customer
-                  is talking to.
-                </p>
-              </div>
-              <p className="caption">Sample tenants and conversations.</p>
             </div>
-            <div className="phone-pair" data-reveal>
-              <article className="phone">
-                <div className="phone-screen">
-                  <div className="phone-notch" />
-                  <div className="phone-header phone-header--brand">
-                    <div className="phone-brand">
-                      <span className="phone-mark">
-                        <svg aria-hidden="true">
-                          <use href="#mark" />
-                        </svg>
-                      </span>
-                      <div>
-                        <strong>Northwind help</strong>
-                        <span>Replies in seconds</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="phone-chat">
-                    <p className="msg msg--assistant">Hi, I&apos;m Cecilia. What do you need help with?</p>
-                    <div className="quick-replies">
-                      <span className="quick-reply">Track an order</span>
-                      <span className="quick-reply">Returns</span>
-                    </div>
-                    <p className="msg msg--customer">Returns</p>
-                    <div className="answer-block">
-                      <p className="msg msg--assistant">
-                        You can return items within 30 days. Do you have your
-                        order number?
-                      </p>
-                      <p className="source-line">
-                        <Icon name="document" /> Returns policy
-                      </p>
-                    </div>
-                  </div>
-                  <div className="phone-input">Type a message</div>
-                </div>
-              </article>
-              <article className="phone phone--offset">
-                <div className="phone-screen">
-                  <div className="phone-notch" />
-                  <div className="phone-header phone-header--alt">
-                    <div className="phone-brand">
-                      <span className="phone-mark">
-                        <svg aria-hidden="true">
-                          <use href="#mark" />
-                        </svg>
-                      </span>
-                      <div>
-                        <strong>Harbor &amp; Co</strong>
-                        <span>Replies in seconds</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="phone-chat">
-                    <p className="msg msg--customer">Can I change my delivery address?</p>
-                    <p className="msg msg--handoff">
-                      I can only see your store&apos;s help articles, so
-                      I&apos;m passing this to a person.
-                    </p>
-                    <p className="handoff-status">
-                      <Icon name="people" /> A team member has joined the chat.
-                    </p>
-                  </div>
-                  <div className="phone-input">Type a message</div>
-                </div>
-              </article>
-            </div>
+            <aside className="handoff-summary">
+              <h3>What the service does</h3>
+              <ul>
+                <li>Checks requests for ambiguity before planning work.</li>
+                <li>Applies the configured escalation policy.</li>
+                <li>Does not claim a live-agent queue is included.</li>
+              </ul>
+            </aside>
           </div>
         </section>
 
         <section className="section surface-deep" id="trust">
           <div className="container">
-            <div className="section-heading section-heading--dark" data-reveal>
-              <p className="eyebrow">Trust is a boundary</p>
-              <h2>Fails closed, on purpose.</h2>
+            <div className="section-heading section-heading--dark">
+              <p className="eyebrow">Security and deployment boundaries</p>
+              <h2>Controls are explicit. Configuration matters.</h2>
               <p className="lead">
-                When something is not configured or cannot be verified,
-                Cecilia refuses rather than guesses. We are just as plain about
-                what is not built yet.
+                The service enforces business ownership in the request path.
+                Production behavior also depends on the deployment and
+                integration configuration.
               </p>
             </div>
-            <div className="trust-grid">
-              <article className="card card--dark" data-reveal>
-                <span className="icon-tile">
-                  <Icon name="book" />
-                </span>
-                <h3>Answers</h3>
-                <ul className="check-list">
-                  <li><Icon name="check" /> Tenant-filtered retrieval, with no unfiltered fallback.</li>
-                  <li><Icon name="check" /> Untagged legacy documents stay excluded until re-ingested with an owner.</li>
-                  <li><Icon name="check" /> Escalation policies hand over to a person.</li>
+            <div className="limit-grid">
+              <div>
+                <h3>Enforced by the service</h3>
+                <ul>
+                  <li>API keys resolve requests to one business.</li>
+                  <li>Knowledge lookups filter by that business.</li>
+                  <li>Session ownership and idempotent retries are checked.</li>
                 </ul>
-              </article>
-              <article className="card card--dark" data-reveal>
-                <span className="icon-tile">
-                  <Icon name="shield" />
-                </span>
-                <h3>Actions</h3>
-                <ul className="check-list">
-                  <li><Icon name="check" /> Only the dispatcher executes tools.</li>
-                  <li><Icon name="check" /> Writes need verified approval and an Idempotency-Key.</li>
-                  <li><Icon name="check" /> Results are remembered for 24 hours by default.</li>
+              </div>
+              <div>
+                <h3>Requires configuration</h3>
+                <ul>
+                  <li>Shared quotas and persistent sessions require Redis.</li>
+                  <li>Write integrations require authorization and approval providers.</li>
+                  <li>Webhook signing currently uses a service-level secret.</li>
+                  <li>No throughput target is published without load testing.</li>
                 </ul>
-              </article>
-              <article className="card card--dark" data-reveal>
-                <span className="icon-tile">
-                  <Icon name="people" />
-                </span>
-                <h3>Honest about the edges</h3>
-                <ul className="check-list">
-                  <li><Icon name="clock" /> Approval providers are not wired in yet.</li>
-                  <li><Icon name="clock" /> Webhook signing secrets are shared at service level.</li>
-                  <li><Icon name="clock" /> No load test means no throughput claim.</li>
-                </ul>
-              </article>
+              </div>
             </div>
+            <Link className="text-link text-link--dark" href="/docs/security">
+              Read the security overview <Icon name="arrow" />
+            </Link>
           </div>
         </section>
 
         <section className="section surface-paper" id="webhooks">
           <div className="container split-grid">
-            <div className="section-copy" data-reveal>
+            <div className="section-copy">
               <p className="eyebrow eyebrow--light">Durable by design</p>
               <h2>Events from your stack, delivered at least once.</h2>
               <p className="lead">
@@ -1239,7 +823,7 @@ export default function CeciliaExperience() {
                 <div><strong>30 days</strong><span>event ID memory</span></div>
               </div>
             </div>
-            <ol className="event-list" data-reveal>
+            <ol className="event-list">
               <li><strong>Signed POST</strong><span>HMAC-SHA256 over the timestamp and body.</span></li>
               <li><strong>Verified</strong><span>Stale timestamps are refused; previous secrets are honoured during rotation.</span></li>
               <li><strong>Deduplicated</strong><span>A stable event ID is checked atomically.</span></li>
@@ -1252,13 +836,13 @@ export default function CeciliaExperience() {
 
         <section className="section surface-deep" id="developers">
           <div className="container split-grid developer-grid">
-            <div className="section-copy section-copy--dark" data-reveal>
+            <div className="section-copy section-copy--dark">
               <p className="eyebrow">Built for developers</p>
-              <h2>Small API. Safe retries.</h2>
+              <h2>Integrate with clear request contracts.</h2>
               <p className="lead">
-                Send an X-API-Key and Cecilia knows the tenant. Add an
-                Idempotency-Key and a retry after a network failure replays the
-                original answer; a request still running returns 409.
+                Authenticate with an API key assigned to a business. An
+                Idempotency-Key replays a completed result after a retry; a
+                duplicate request that is still running returns 409.
               </p>
               <div className="endpoint-list">
                 {[
@@ -1277,15 +861,12 @@ export default function CeciliaExperience() {
                 ))}
               </div>
               <p className="developer-links">
-                <a href="https://github.com/NiyiRoyce/Cecilia/blob/main/docs/technical_design.md">
-                  Technical design
-                </a>
-                <a href="https://github.com/NiyiRoyce/Cecilia/blob/main/docs/deployment.md">
-                  Deployment guide
-                </a>
+                <Link href="/docs/architecture">Architecture</Link>
+                <Link href="/docs/deployment">Deployment guide</Link>
+                <Link href="/docs/api">API reference</Link>
               </p>
             </div>
-            <div className="code-window" data-reveal>
+            <div className="code-window">
               <div className="code-toolbar">
                 <div className="code-tabs" role="tablist" aria-label="Code example language">
                   <button
@@ -1336,27 +917,26 @@ export default function CeciliaExperience() {
 
         <section className="section surface-paper" id="plans">
           <div className="container">
-            <div className="section-heading" data-reveal>
-              <p className="eyebrow eyebrow--light">Plans that make sense</p>
-              <h2>Three plans, in plain columns.</h2>
+            <div className="section-heading">
+              <p className="eyebrow eyebrow--light">Pricing</p>
+              <h2>One clear starting point for each team.</h2>
               <p className="lead">
-                Monthly token and cost caps are set per plan. Leave one at zero
-                and that dimension is unlimited.
+                Plan limits below are the default request and concurrency
+                allowances. Subscription payments are not processed by the API.
               </p>
             </div>
             <div className="plan-grid">
-              {plans.map((plan) => (
+              {pricingPlans.map((plan) => (
                 <article
                   className={`card plan-card${plan.featured ? " card--featured" : ""}`}
-                  data-reveal
-                  key={plan.name}
+                  key={plan.id}
                 >
                   <p className="ui-label">{plan.name}</p>
                   <p className="plan-price">
-                    <span className="plan-price-amount">{plan.price}</span>
-                    {plan.billingPeriod && (
+                    <span className="plan-price-amount">{formatPlanPrice(plan)}</span>
+                    {formatPlanPricePeriod(plan) && (
                       <span className="plan-price-period">
-                        {plan.billingPeriod}
+                        {formatPlanPricePeriod(plan)}
                       </span>
                     )}
                   </p>
@@ -1364,57 +944,50 @@ export default function CeciliaExperience() {
                   <dl className="plan-limits">
                     <div>
                       <dt>Requests per day</dt>
-                      <dd>{plan.requests}</dd>
+                      <dd>{formatPlanLimit(plan.requestsPerDay)}</dd>
                     </div>
                     <div>
                       <dt>Concurrent chats</dt>
-                      <dd>{plan.chats}</dd>
+                      <dd>{formatPlanLimit(plan.concurrentChats)}</dd>
                     </div>
                   </dl>
-                  <a
+                  <Link
                     className={`btn plan-action${plan.featured ? "" : " btn--solid"}`}
-                    href="#start"
+                    href={plan.id === "enterprise" ? "#start" : "/docs/usage"}
                   >
-                    {plan.name === "Enterprise" ? "Contact us" : `Choose ${plan.name}`}
+                    {plan.id === "enterprise" ? "Contact us" : `${plan.name} plan details`}
                     <Icon name="arrow" />
-                  </a>
+                  </Link>
                 </article>
               ))}
             </div>
             <p className="caption plan-caption">
-              All plans share a global cap of 100 concurrent model requests by
-              default.
+              A shared service-wide limit of {globalModelConcurrencyLimit} concurrent
+              model requests applies by default. See the usage guide for how
+              configurable limits and estimates work.
+            </p>
+            <p className="caption plan-caption">
+              <Link href="/docs/usage">Read the full pricing and usage guide</Link>
             </p>
           </div>
         </section>
 
         <section className="cta-section surface-deep" id="start">
-          <div className="container cta-panel" data-reveal>
-            <div className="cta-rings" aria-hidden="true">
-              <span />
-              <span />
-              <span />
-            </div>
+          <div className="container cta-panel">
             <div className="cta-content">
-              <p className="eyebrow">A voice, held inside a boundary</p>
-              <h2>Give every customer a room of their own.</h2>
+              <p className="eyebrow">Cecilia for your support operation</p>
+              <h2>Start with the integration and deployment guides.</h2>
               <p className="lead">
-                Teach Cecilia your help articles, point her at your stack, and
-                let her answer only from what is yours.
+                Review the API, configure your knowledge sources, and verify
+                the controls your deployment needs before connecting customers.
               </p>
               <div className="button-row">
-                <a
-                  className="btn"
-                  href="https://github.com/NiyiRoyce/Cecilia/blob/main/docs/deployment.md"
-                >
+                <Link className="btn" href="/docs/deployment">
                   Read the setup guide <Icon name="arrow" />
-                </a>
-                <a
-                  className="btn btn--ghost"
-                  href="https://github.com/NiyiRoyce/Cecilia"
-                >
-                  View on GitHub
-                </a>
+                </Link>
+                <Link className="btn btn--ghost" href="/docs/api">
+                  Open API guide
+                </Link>
               </div>
             </div>
           </div>
@@ -1425,41 +998,32 @@ export default function CeciliaExperience() {
         <div className="container footer-grid">
           <div className="footer-brand">
             <Logo footer />
-            <p>Tenant-aware AI support conversations. A voice, held inside a boundary.</p>
+            <p>Customer support answers grounded in business knowledge.</p>
           </div>
           <div className="footer-column">
             <h2>Product</h2>
-            <a href="#isolation">Isolation</a>
-            <a href="#how">How it works</a>
+            <a href="#boundaries">Data boundaries</a>
+            <a href="#how">Request flow</a>
             <a href="#usage">Usage</a>
-            <a href="#plans">Plans</a>
+            <a href="#plans">Pricing</a>
           </div>
           <div className="footer-column">
             <h2>Developers</h2>
-            <a href="#developers">API</a>
+            <Link href="/docs/api">API reference</Link>
+            <Link href="/docs/architecture">Architecture</Link>
+            <Link href="/docs/deployment">Deployment</Link>
             <a href="#webhooks">Webhooks</a>
-            <a href="https://github.com/NiyiRoyce/Cecilia/blob/main/docs/technical_design.md">
-              Technical design
-            </a>
-            <a href="https://github.com/NiyiRoyce/Cecilia/blob/main/docs/deployment.md">
-              Deployment
-            </a>
           </div>
           <div className="footer-column">
             <h2>Operations</h2>
-            <a href="https://github.com/NiyiRoyce/Cecilia/blob/main/docs/monitoring.md">
-              Monitoring
-            </a>
-            <a href="https://github.com/NiyiRoyce/Cecilia/blob/main/docs/incident_response.md">
-              Incident response
-            </a>
-            <a href="https://github.com/NiyiRoyce/Cecilia/blob/main/SECURITY.md">
-              Security policy
-            </a>
+            <Link href="/docs/usage">Pricing and usage</Link>
+            <Link href="/docs/monitoring">Monitoring</Link>
+            <Link href="/docs/security">Security overview</Link>
+            <Link href="/docs">All documentation</Link>
           </div>
         </div>
         <div className="container footer-bottom">
-          <p>© Cecilia. Product mockups show sample tenants and figures.</p>
+          <p>© Cecilia. Product capabilities and plan limits are described in the documentation.</p>
           <a href="#top">Back to top <Icon name="arrow" /></a>
         </div>
       </footer>

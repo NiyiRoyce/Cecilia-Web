@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./styles.css";
 
 export const metadata: Metadata = {
-  title: "Cecilia — Tenant-aware AI support",
+  title: "Cecilia — AI customer support",
   description:
-    "AI customer support that answers from your team's knowledge and keeps every tenant's conversations separate.",
+    "Customer support answers grounded in business knowledge, with explicit data boundaries and configurable escalation.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
