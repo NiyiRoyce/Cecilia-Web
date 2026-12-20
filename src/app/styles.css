@@ -3334,11 +3334,17 @@
         }
 
         .hero-chat-thinking {
-          position: absolute;
           display: none;
+          width: fit-content;
+          justify-self: start;
           align-items: center;
           gap: var(--space-2);
+          padding: var(--space-1) var(--space-2);
           color: var(--brand-ink);
+          background: var(--card);
+          border: var(--hairline) solid var(--line);
+          border-radius: var(--radius-pill);
+          font-size: var(--size-caption);
           font-weight: var(--weight-semibold);
           white-space: nowrap;
         }
@@ -3422,7 +3428,7 @@
           }
         }
 
-        @keyframes hero-chat-arrive {
+        @keyframes hero-chat-customer-arrive {
           0%,
           6%,
           81%,
@@ -3436,83 +3442,85 @@
           }
         }
 
-        @keyframes hero-chat-lane-arrive {
+        @keyframes hero-chat-assistant-arrive {
           0%,
-          6%,
+          10%,
           81%,
           100% {
-            transform: translateY(var(--space-3)) scale(0.985);
+            transform: translateY(var(--space-2));
           }
 
-          10%,
+          14%,
           75% {
             transform: none;
           }
         }
 
         @keyframes hero-chat-thinking-state {
-          0%,
-          10%,
-          38%,
-          81%,
-          100% {
+          0% {
             visibility: hidden;
-            position: absolute;
+            animation-timing-function: steps(1, end);
           }
 
-          14%,
-          36% {
+          14% {
             visibility: visible;
-            position: static;
+            animation-timing-function: steps(1, end);
+          }
+
+          40%,
+          100% {
+            visibility: hidden;
           }
         }
 
         @keyframes hero-chat-answer-state {
-          0%,
-          38%,
-          81%,
-          100% {
-            visibility: hidden;
-            position: absolute;
+          0% {
+            clip-path: inset(0 100% 0 0);
+            animation-timing-function: steps(1, end);
           }
 
-          40%,
-          75% {
-            visibility: visible;
-            position: static;
+          40% {
+            clip-path: inset(0);
+            animation-timing-function: steps(1, end);
+          }
+
+          81%,
+          100% {
+            clip-path: inset(0 100% 0 0);
           }
         }
 
-        @keyframes hero-chat-reply-state {
-          0%,
-          10%,
-          38%,
-          81%,
-          100% {
-            visibility: hidden;
+        @keyframes hero-chat-reply-surface {
+          0% {
+            background-color: transparent;
+            animation-timing-function: steps(1, end);
           }
 
-          14%,
-          36%,
-          40%,
-          75% {
-            visibility: visible;
+          40% {
+            background-color: var(--soft);
+            animation-timing-function: steps(1, end);
+          }
+
+          81%,
+          100% {
+            background-color: transparent;
           }
         }
 
         @keyframes hero-chat-source-state {
-          0%,
-          36%,
+          0% {
+            visibility: hidden;
+            animation-timing-function: steps(1, end);
+          }
+
+          60% {
+            visibility: visible;
+            animation-timing-function: steps(1, end);
+          }
+
           81%,
           100% {
             visibility: hidden;
-            transform: translateY(var(--space-2));
-          }
-
-          40%,
-          75% {
-            visibility: visible;
-            transform: none;
           }
         }
 
@@ -3527,32 +3535,18 @@
         }
 
         @media (prefers-reduced-motion: no-preference) {
-          .hero-chat-lane {
-            animation: hero-chat-lane-arrive 8s var(--ease-out) infinite both;
-          }
-
-          .hero-chat-lane--two {
-            animation-delay: 120ms;
-          }
-
           .hero-chat-message--customer {
-            animation: hero-chat-arrive 8s var(--ease-out) 160ms infinite both;
-          }
-
-          .hero-chat-lane--two .hero-chat-message--customer {
-            animation-delay: 280ms;
+            animation: hero-chat-customer-arrive 8s var(--ease-out) infinite
+              both;
           }
 
           .hero-chat-message--assistant {
-            animation: hero-chat-arrive 8s var(--ease-out) 320ms infinite both;
+            animation: hero-chat-assistant-arrive 8s var(--ease-out) infinite
+              both;
           }
 
           .hero-chat-message--assistant p {
-            animation: hero-chat-reply-state 8s linear infinite both;
-          }
-
-          .hero-chat-lane--two .hero-chat-message--assistant {
-            animation-delay: 440ms;
+            animation: hero-chat-reply-surface 8s linear infinite both;
           }
 
           .hero-chat-answer-copy {
@@ -3578,7 +3572,7 @@
           }
 
           .hero-chat-source {
-            animation: hero-chat-source-state 8s var(--ease-out) infinite both;
+            animation: hero-chat-source-state 8s linear infinite both;
           }
         }
       }

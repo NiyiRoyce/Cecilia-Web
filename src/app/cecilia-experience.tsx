@@ -561,22 +561,20 @@ export default function CeciliaExperience() {
                     </div>
                     <div className="hero-chat-message hero-chat-message--assistant">
                       <span>Cecilia</span>
-                      <p>
-                        <span className="hero-chat-answer-copy">
-                          I can answer using the return guidance assigned to
-                          this business.
+                      <span
+                        aria-hidden="true"
+                        className="hero-chat-thinking"
+                      >
+                        Cecilia is thinking
+                        <span className="hero-chat-thinking-dots">
+                          <span />
+                          <span />
+                          <span />
                         </span>
-                        <span
-                          aria-hidden="true"
-                          className="hero-chat-thinking"
-                        >
-                          Cecilia is thinking
-                          <span className="hero-chat-thinking-dots">
-                            <span />
-                            <span />
-                            <span />
-                          </span>
-                        </span>
+                      </span>
+                      <p className="hero-chat-answer-copy">
+                        I can answer using the return guidance assigned to
+                        this business.
                       </p>
                       <span className="hero-chat-source">
                         <Icon name="document" />
@@ -595,22 +593,20 @@ export default function CeciliaExperience() {
                     </div>
                     <div className="hero-chat-message hero-chat-message--assistant">
                       <span>Cecilia</span>
-                      <p>
-                        <span className="hero-chat-answer-copy">
-                          I can answer using the shipping guidance assigned to
-                          this business.
+                      <span
+                        aria-hidden="true"
+                        className="hero-chat-thinking"
+                      >
+                        Cecilia is thinking
+                        <span className="hero-chat-thinking-dots">
+                          <span />
+                          <span />
+                          <span />
                         </span>
-                        <span
-                          aria-hidden="true"
-                          className="hero-chat-thinking"
-                        >
-                          Cecilia is thinking
-                          <span className="hero-chat-thinking-dots">
-                            <span />
-                            <span />
-                            <span />
-                          </span>
-                        </span>
+                      </span>
+                      <p className="hero-chat-answer-copy">
+                        I can answer using the shipping guidance assigned to
+                        this business.
                       </p>
                       <span className="hero-chat-source">
                         <Icon name="document" />
