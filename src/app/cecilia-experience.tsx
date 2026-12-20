@@ -14,6 +14,7 @@ import {
 
 type StepId = "authenticate" | "limit" | "understand" | "lookup" | "answer" | "handoff";
 type CodeTab = "curl" | "python";
+type HeroChatPhase = "thinking" | "answer" | "source";
 type IconName =
   | "arrow"
   | "book"
@@ -273,6 +274,51 @@ function Icon({ name, className = "" }: { name: IconName; className?: string }) 
   );
 }
 
+function HeroChatReply({
+  answer,
+  business,
+  phase,
+}: {
+  answer: string;
+  business: "A" | "B";
+  phase: HeroChatPhase;
+}) {
+  return (
+    <>
+      <div
+        aria-hidden="true"
+        className={`hero-chat-sequence hero-chat-sequence--${phase}`}
+      >
+        {phase === "thinking" ? (
+          <span className="hero-chat-thinking">
+            Cecilia is thinking
+            <span className="hero-chat-thinking-dots">
+              <span />
+              <span />
+              <span />
+            </span>
+          </span>
+        ) : (
+          <p className="hero-chat-answer-copy">{answer}</p>
+        )}
+        {phase === "source" && (
+          <span className="hero-chat-source">
+            <Icon name="document" />
+            Business {business} help content
+          </span>
+        )}
+      </div>
+      <div className="hero-chat-static">
+        <p>{answer}</p>
+        <span className="hero-chat-source">
+          <Icon name="document" />
+          Business {business} help content
+        </span>
+      </div>
+    </>
+  );
+}
+
 function Logo({ footer = false }: { footer?: boolean }) {
   return (
     <Link className={`logo${footer ? " logo--footer" : ""}`} href="/">
@@ -331,6 +377,7 @@ export default function CeciliaExperience() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeStep, setActiveStep] = useState(0);
   const [codeTab, setCodeTab] = useState<CodeTab>("curl");
+  const [heroChatPhase, setHeroChatPhase] = useState<HeroChatPhase>("thinking");
   const [copyMessage, setCopyMessage] = useState("");
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   const copyTimer = useRef<number | null>(null);
@@ -345,6 +392,51 @@ export default function CeciliaExperience() {
     },
     [],
   );
+
+  useEffect(() => {
+    const motionPreference = window.matchMedia(
+      "(prefers-reduced-motion: no-preference)",
+    );
+    const phases: { phase: HeroChatPhase; duration: number }[] = [
+      { phase: "thinking", duration: 1800 },
+      { phase: "answer", duration: 1800 },
+      { phase: "source", duration: 2200 },
+    ];
+    let phaseIndex = 0;
+    let timer: number | undefined;
+
+    const clearTimer = () => {
+      if (timer !== undefined) {
+        window.clearTimeout(timer);
+        timer = undefined;
+      }
+    };
+
+    const advance = () => {
+      phaseIndex = (phaseIndex + 1) % phases.length;
+      const nextPhase = phases[phaseIndex];
+      setHeroChatPhase(nextPhase.phase);
+      timer = window.setTimeout(advance, nextPhase.duration);
+    };
+
+    const restart = () => {
+      clearTimer();
+      if (!motionPreference.matches) {
+        setHeroChatPhase("source");
+        return;
+      }
+      phaseIndex = 0;
+      setHeroChatPhase(phases[phaseIndex].phase);
+      timer = window.setTimeout(advance, phases[phaseIndex].duration);
+    };
+
+    motionPreference.addEventListener("change", restart);
+    restart();
+    return () => {
+      clearTimer();
+      motionPreference.removeEventListener("change", restart);
+    };
+  }, []);
 
   async function copyCode() {
     if (copyTimer.current !== null) {
@@ -561,25 +653,11 @@ export default function CeciliaExperience() {
                     </div>
                     <div className="hero-chat-message hero-chat-message--assistant">
                       <span>Cecilia</span>
-                      <span
-                        aria-hidden="true"
-                        className="hero-chat-thinking"
-                      >
-                        Cecilia is thinking
-                        <span className="hero-chat-thinking-dots">
-                          <span />
-                          <span />
-                          <span />
-                        </span>
-                      </span>
-                      <p className="hero-chat-answer-copy">
-                        I can answer using the return guidance assigned to
-                        this business.
-                      </p>
-                      <span className="hero-chat-source">
-                        <Icon name="document" />
-                        Business A help content
-                      </span>
+                      <HeroChatReply
+                        answer="I can answer using the return guidance assigned to this business."
+                        business="A"
+                        phase={heroChatPhase}
+                      />
                     </div>
                   </section>
                   <section className="hero-chat-lane hero-chat-lane--two">
@@ -593,25 +671,11 @@ export default function CeciliaExperience() {
                     </div>
                     <div className="hero-chat-message hero-chat-message--assistant">
                       <span>Cecilia</span>
-                      <span
-                        aria-hidden="true"
-                        className="hero-chat-thinking"
-                      >
-                        Cecilia is thinking
-                        <span className="hero-chat-thinking-dots">
-                          <span />
-                          <span />
-                          <span />
-                        </span>
-                      </span>
-                      <p className="hero-chat-answer-copy">
-                        I can answer using the shipping guidance assigned to
-                        this business.
-                      </p>
-                      <span className="hero-chat-source">
-                        <Icon name="document" />
-                        Business B help content
-                      </span>
+                      <HeroChatReply
+                        answer="I can answer using the shipping guidance assigned to this business."
+                        business="B"
+                        phase={heroChatPhase}
+                      />
                     </div>
                   </section>
                 </div>

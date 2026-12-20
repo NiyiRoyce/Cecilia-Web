@@ -3300,6 +3300,7 @@
         }
 
         .hero-chat-message--assistant {
+          position: relative;
           justify-self: start;
         }
 
@@ -3333,8 +3334,20 @@
           display: block;
         }
 
-        .hero-chat-thinking {
+        .hero-chat-sequence {
           display: none;
+          min-width: 0;
+          gap: var(--space-2);
+        }
+
+        .hero-chat-static {
+          display: grid;
+          min-width: 0;
+          gap: var(--space-2);
+        }
+
+        .hero-chat-thinking {
+          display: inline-flex;
           width: fit-content;
           justify-self: start;
           align-items: center;
@@ -3428,102 +3441,6 @@
           }
         }
 
-        @keyframes hero-chat-customer-arrive {
-          0%,
-          6%,
-          81%,
-          100% {
-            transform: translateY(var(--space-2));
-          }
-
-          10%,
-          75% {
-            transform: none;
-          }
-        }
-
-        @keyframes hero-chat-assistant-arrive {
-          0%,
-          10%,
-          81%,
-          100% {
-            transform: translateY(var(--space-2));
-          }
-
-          14%,
-          75% {
-            transform: none;
-          }
-        }
-
-        @keyframes hero-chat-thinking-state {
-          0% {
-            visibility: hidden;
-            animation-timing-function: steps(1, end);
-          }
-
-          14% {
-            visibility: visible;
-            animation-timing-function: steps(1, end);
-          }
-
-          40%,
-          100% {
-            visibility: hidden;
-          }
-        }
-
-        @keyframes hero-chat-answer-state {
-          0% {
-            clip-path: inset(0 100% 0 0);
-            animation-timing-function: steps(1, end);
-          }
-
-          40% {
-            clip-path: inset(0);
-            animation-timing-function: steps(1, end);
-          }
-
-          81%,
-          100% {
-            clip-path: inset(0 100% 0 0);
-          }
-        }
-
-        @keyframes hero-chat-reply-surface {
-          0% {
-            background-color: transparent;
-            animation-timing-function: steps(1, end);
-          }
-
-          40% {
-            background-color: var(--soft);
-            animation-timing-function: steps(1, end);
-          }
-
-          81%,
-          100% {
-            background-color: transparent;
-          }
-        }
-
-        @keyframes hero-chat-source-state {
-          0% {
-            visibility: hidden;
-            animation-timing-function: steps(1, end);
-          }
-
-          60% {
-            visibility: visible;
-            animation-timing-function: steps(1, end);
-          }
-
-          81%,
-          100% {
-            visibility: hidden;
-          }
-        }
-
         @keyframes hero-chat-thinking-dot {
           from {
             transform: translateY(0);
@@ -3534,28 +3451,36 @@
           }
         }
 
+        @keyframes hero-chat-item-arrive {
+          from {
+            transform: translateY(var(--space-2));
+          }
+
+          to {
+            transform: none;
+          }
+        }
+
         @media (prefers-reduced-motion: no-preference) {
-          .hero-chat-message--customer {
-            animation: hero-chat-customer-arrive 8s var(--ease-out) infinite
+          .hero-chat-sequence {
+            display: grid;
+          }
+
+          .hero-chat-static {
+            position: absolute;
+            width: var(--sr-only-size);
+            height: var(--sr-only-size);
+            padding: 0;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            clip-path: inset(var(--pct-half));
+          }
+
+          .hero-chat-sequence--answer .hero-chat-answer-copy,
+          .hero-chat-sequence--source .hero-chat-source {
+            animation: hero-chat-item-arrive var(--dur-fast) var(--ease-out)
               both;
-          }
-
-          .hero-chat-message--assistant {
-            animation: hero-chat-assistant-arrive 8s var(--ease-out) infinite
-              both;
-          }
-
-          .hero-chat-message--assistant p {
-            animation: hero-chat-reply-surface 8s linear infinite both;
-          }
-
-          .hero-chat-answer-copy {
-            animation: hero-chat-answer-state 8s linear infinite both;
-          }
-
-          .hero-chat-thinking {
-            display: inline-flex;
-            animation: hero-chat-thinking-state 8s linear infinite both;
           }
 
           .hero-chat-thinking-dots > span {
@@ -3569,10 +3494,6 @@
 
           .hero-chat-thinking-dots > span:nth-child(3) {
             animation-delay: 200ms;
-          }
-
-          .hero-chat-source {
-            animation: hero-chat-source-state 8s linear infinite both;
           }
         }
       }
