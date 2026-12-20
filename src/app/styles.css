@@ -135,7 +135,6 @@
     --dur-slow: 500ms;
     --dur-enter: 600ms;
     --dur-fill: 1400ms;
-    --stepper-interval: 4200ms;
     --copy-feedback-duration: 1800ms;
     --typing-duration: 1200ms;
     --typing-stagger: 150ms;
@@ -643,19 +642,13 @@
   .logo {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-2);
-    color: var(--on);
-    font-family: var(--font-display);
-    font-size: var(--size-logo);
-    font-weight: var(--weight-semibold);
     text-decoration: none;
-    white-space: nowrap;
   }
 
-  .logo-mark {
-    width: var(--space-7);
-    height: var(--space-7);
-    color: var(--sea);
+  .logo-image {
+    display: block;
+    width: clamp(10rem, 18vw, 13.5rem);
+    height: auto;
   }
 
   .primary-navigation {
@@ -2182,6 +2175,26 @@
     color: var(--brand-ink);
   }
 
+  .plan-price {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    margin: var(--space-4) 0;
+  }
+
+  .plan-price-amount {
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: var(--size-display-stat);
+    font-weight: var(--weight-semibold);
+    line-height: var(--line-tight);
+  }
+
+  .plan-price-period {
+    color: var(--muted);
+    font-size: var(--size-small);
+  }
+
   .plan-card h3 {
     min-height: var(--dim-3-25em);
     font-size: var(--size-card-title);
@@ -2225,9 +2238,14 @@
     box-shadow: 0 0 0 var(--dim-2px) var(--voice);
   }
 
+  .card--featured .plan-price-amount,
   .card--featured h3,
   .card--featured .plan-limits dd {
     color: var(--on);
+  }
+
+  .card--featured .plan-price-period {
+    color: var(--on-3);
   }
 
   .card--featured .plan-limits dt,
@@ -2327,6 +2345,10 @@
 
   .logo--footer {
     color: var(--on);
+  }
+
+  .logo--footer .logo-image {
+    width: clamp(9.5rem, 16vw, 12.5rem);
   }
 
   .footer-brand p {

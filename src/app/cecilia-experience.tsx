@@ -273,6 +273,8 @@ const plans = [
   {
     name: "Free",
     description: "For trying Cecilia on one help centre.",
+    price: "$0",
+    billingPeriod: "per month",
     requests: "100",
     chats: "2",
     featured: false,
@@ -280,6 +282,8 @@ const plans = [
   {
     name: "Paid",
     description: "For a live support desk with real traffic.",
+    price: "$200",
+    billingPeriod: "per month",
     requests: "1,000",
     chats: "10",
     featured: true,
@@ -287,6 +291,8 @@ const plans = [
   {
     name: "Enterprise",
     description: "For many brands, with your own caps.",
+    price: "Contact us",
+    billingPeriod: "",
     requests: "Unlimited",
     chats: "Unlimited",
     featured: false,
@@ -416,10 +422,11 @@ function Icon({ name, className = "" }: { name: IconName; className?: string }) 
 function Logo({ footer = false }: { footer?: boolean }) {
   return (
     <a className={`logo${footer ? " logo--footer" : ""}`} href="#top">
-      <svg className="logo-mark" aria-hidden="true" focusable="false">
-        <use href="#mark" />
-      </svg>
-      <span>Cecilia</span>
+      <img
+        className="logo-image"
+        src="/cecilia-logo.png"
+        alt="Cecilia AI"
+      />
     </a>
   );
 }
@@ -473,9 +480,6 @@ export default function CeciliaExperience() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [tenantId, setTenantId] = useState<TenantId>("kite");
   const [activeStep, setActiveStep] = useState(0);
-  const [stepperInView, setStepperInView] = useState(false);
-  const [stepsStopped, setStepsStopped] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState(false);
   const [codeTab, setCodeTab] = useState<CodeTab>("curl");
   const [copyMessage, setCopyMessage] = useState("");
   const [copyState, setCopyState] = useState<"idle" | "copied">("idle");
@@ -487,14 +491,6 @@ export default function CeciliaExperience() {
   useEffect(() => {
     document.documentElement.dataset.palette = palette;
   }, [palette]);
-
-  useEffect(() => {
-    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const updatePreference = () => setReducedMotion(mediaQuery.matches);
-    updatePreference();
-    mediaQuery.addEventListener("change", updatePreference);
-    return () => mediaQuery.removeEventListener("change", updatePreference);
-  }, []);
 
   useEffect(
     () => () => {
@@ -509,7 +505,7 @@ export default function CeciliaExperience() {
     document.documentElement.classList.add("has-js");
     const revealTargets = Array.from(
       document.querySelectorAll<HTMLElement>(
-        "[data-reveal], [data-meter], [data-stepper]",
+        "[data-reveal], [data-meter]",
       ),
     );
 
@@ -537,9 +533,6 @@ export default function CeciliaExperience() {
             element.dataset.filled = "true";
             observer.unobserve(element);
           }
-          if (element.hasAttribute("data-stepper")) {
-            setStepperInView(entry.isIntersecting);
-          }
         });
       },
       { threshold: 0.18 },
@@ -551,24 +544,6 @@ export default function CeciliaExperience() {
       document.documentElement.classList.remove("has-js");
     };
   }, []);
-
-  useEffect(() => {
-    if (!stepperInView || stepsStopped || reducedMotion) {
-      return;
-    }
-    const intervalDelay = Number.parseFloat(
-      window
-        .getComputedStyle(document.documentElement)
-        .getPropertyValue("--stepper-interval"),
-    );
-    if (!Number.isFinite(intervalDelay)) {
-      throw new Error("Missing valid --stepper-interval CSS token.");
-    }
-    const interval = window.setInterval(() => {
-      setActiveStep((current) => (current + 1) % steps.length);
-    }, intervalDelay);
-    return () => window.clearInterval(interval);
-  }, [reducedMotion, stepperInView, stepsStopped]);
 
   function choosePalette(nextPalette: Palette) {
     savePalettePreference(nextPalette);
@@ -605,7 +580,6 @@ export default function CeciliaExperience() {
 
   function selectStep(index: number) {
     setActiveStep(index);
-    setStepsStopped(true);
   }
 
   function selectCodeTab(nextTab: CodeTab) {
@@ -949,7 +923,6 @@ export default function CeciliaExperience() {
             </div>
             <div
               className="stepper"
-              data-stepper
               role="tablist"
               aria-label="Conversation steps"
             >
@@ -996,7 +969,6 @@ export default function CeciliaExperience() {
                 role="tabpanel"
                 aria-labelledby={`step-tab-${currentStep.id}`}
                 aria-live="polite"
-                key={currentStep.id}
               >
                 <div>
                   <p className="ui-label">Stage {activeStep + 1} of 6</p>
@@ -1380,6 +1352,14 @@ export default function CeciliaExperience() {
                   key={plan.name}
                 >
                   <p className="ui-label">{plan.name}</p>
+                  <p className="plan-price">
+                    <span className="plan-price-amount">{plan.price}</span>
+                    {plan.billingPeriod && (
+                      <span className="plan-price-period">
+                        {plan.billingPeriod}
+                      </span>
+                    )}
+                  </p>
                   <h3>{plan.description}</h3>
                   <dl className="plan-limits">
                     <div>
@@ -1395,7 +1375,7 @@ export default function CeciliaExperience() {
                     className={`btn plan-action${plan.featured ? "" : " btn--solid"}`}
                     href="#start"
                   >
-                    {plan.name === "Enterprise" ? "Talk to us" : `Choose ${plan.name}`}
+                    {plan.name === "Enterprise" ? "Contact us" : `Choose ${plan.name}`}
                     <Icon name="arrow" />
                   </a>
                 </article>
