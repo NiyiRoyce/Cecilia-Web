@@ -6,6 +6,7 @@
 
     --voice: #F2B544;
     --voice-ink: #1A1205;
+    --voice-outline: light-dark(var(--voice-warning), var(--voice));
     --voice-text: var(--voice);
     --focus: var(--voice);
     --white: #FFFFFF;
@@ -1590,13 +1591,16 @@
 
   .feature-card {
     min-height: var(--dim-15rem);
+    outline: var(--hairline) solid transparent;
     transition:
       transform var(--dur-base) var(--ease-out),
-      box-shadow var(--dur-base) var(--ease-out);
+      box-shadow var(--dur-base) var(--ease-out),
+      outline-color var(--dur-fast) var(--ease-out);
   }
 
   .feature-card:hover {
     box-shadow: var(--shadow-card-hover);
+    outline-color: var(--voice-outline);
     transform: translateY(var(--lift-card));
   }
 
