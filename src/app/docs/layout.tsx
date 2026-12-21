@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import ThemeToggle from "../theme-toggle";
 
 export const metadata: Metadata = {
   title: {
@@ -34,9 +35,12 @@ export default function DocsLayout({ children }: { children: ReactNode }) {
             width={1060}
           />
         </Link>
-        <Link className="docs-home-link" href="/">
-          Back to Cecilia
-        </Link>
+        <div className="docs-header-actions">
+          <Link className="docs-home-link" href="/">
+            Back to Cecilia
+          </Link>
+          <ThemeToggle />
+        </div>
       </header>
       <div className="docs-shell">
         <aside aria-label="Documentation navigation" className="docs-sidebar">

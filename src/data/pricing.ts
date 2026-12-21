@@ -26,7 +26,7 @@ export const pricingPlans: readonly PricingPlan[] = [
     id: "paid",
     name: "Paid",
     description: "For a live support desk.",
-    price: { kind: "fixed", amountUsd: 200 },
+    price: { kind: "fixed", amountUsd: 20 },
     requestsPerDay: 1_000,
     concurrentChats: 10,
     featured: true,

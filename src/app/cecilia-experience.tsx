@@ -11,6 +11,7 @@ import {
   globalModelConcurrencyLimit,
   pricingPlans,
 } from "../data/pricing";
+import ThemeToggle from "./theme-toggle";
 
 type StepId = "authenticate" | "limit" | "understand" | "lookup" | "answer" | "handoff";
 type CodeTab = "curl" | "python";
@@ -562,6 +563,7 @@ export default function CeciliaExperience() {
             </Link>
           </nav>
           <div className="nav-actions">
+            <ThemeToggle />
             <Link className="btn btn--sm" href="/docs/api">
               API guide <Icon name="arrow" />
             </Link>
@@ -624,9 +626,6 @@ export default function CeciliaExperience() {
                       width={72}
                     />
                     <div>
-                      <span className="hero-chat-eyebrow">
-                        ILLUSTRATIVE / SIMULATED CHAT
-                      </span>
                       <strong id="hero-chat-title">
                         Two conversations. Separate business knowledge.
                       </strong>
